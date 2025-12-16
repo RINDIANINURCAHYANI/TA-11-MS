@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ANN Kelulusan Mahasiswa</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+  <div class="page">
+
+    <!-- HEADER -->
+    <header class="hero">
+      <div class="hero-left">
+        <div class="chip">ANN</div>
+
+        <div class="hero-text">
+          <h1>Prediksi Kelulusan Mahasiswa</h1>
+          <p>
+            Sistem memprediksi status <b>kelulusan</b> berdasarkan fitur pada dataset
+            <code>student_data.csv</code>. Target dibuat: <b>Lulus</b> jika <b>G3 ≥ 10</b>.
+          </p>
+
+          <div class="meta">
+            <div class="meta-pill">
+              <span class="meta-label">Ambang</span>
+              <span class="meta-val">G3 ≥ 10</span>
+            </div>
+            <div class="meta-pill">
+              <span class="meta-label">Keluaran</span>
+              <span class="meta-val">Lulus / Tidak Lulus</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AKURASI (dari app.py: acc) -->
+      <div class="hero-metric">
+        <div class="metric-title">Akurasi Model (Test)</div>
+        <div class="metric-value">{{ acc }}%</div>
+        <div class="metric-sub">Evaluasi singkat dari data uji</div>
+      </div>
+    </header>
+
+    <main class="grid">
+
+      <!-- FORM INPUT -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Input Data Mahasiswa</h2>
+          <p class="sub">
+            Isi nilai sesuai skala pada dataset. Setelah submit, sistem menampilkan prediksi, probabilitas, dan grafik.
+          </p>
+        </div>
+
+        <form method="POST" class="form">
+
+          <div class="row">
+            <div class="field">
+              <label for="studytime">Study Time</label>
+              <input id="studytime" name="studytime" type="number" step="1" min="0" required
+                     placeholder="contoh: 2" value="{{ form_values.studytime if form_values else '' }}">
+              <small>Waktu belajar (skala dataset)</small>
+            </div>
+
+            <div class="field">
+              <label for="absences">Absences</label>
+              <input id="absences" name="absences" type="number" step="1" min="0" required
+                     placeholder="contoh: 4" value="{{ form_values.absences if form_values else '' }}">
+              <small>Jumlah ketidakhadiran</small>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="G1">G1</label>
+              <input id="G1" name="G1" type="number" step="1" min="0" required
+                     placeholder="contoh: 12" value="{{ form_values.G1 if form_values else '' }}">
+              <small>Nilai periode 1</small>
+            </div>
+
+            <div class="field">
+              <label for="G2">G2</label>
+              <input id="G2" name="G2" type="number" step="1" min="0" required
+                     placeholder="contoh: 11" value="{{ form_values.G2 if form_values else '' }}">
+              <small>Nilai periode 2</small>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="failures">Failures</label>
+              <input id="failures" name="failures" type="number" step="1" min="0" required
+                     placeholder="contoh: 0" value="{{ form_values.failures if form_values else '' }}">
+              <small>Jumlah kegagalan kelas sebelumnya</small>
+            </div>
+          </div>
+
+          <button class="btn" type="submit">Prediksi Kelulusan</button>
+
+          <div class="note">
+            <span class="dot"></span>
+            <span>
+              Jika kolom dataset berbeda, sesuaikan daftar fitur di <code>app.py</code> dan form ini.
+            </span>
+          </div>
+        </form>
+      </section>
+
+      <!-- HASIL -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Hasil Klasifikasi</h2>
+          <p class="sub">Ringkasan hasil prediksi berdasarkan model ANN.</p>
+        </div>
+
+        {% if prediction %}
+          <div class="result">
+
+            <div class="result-top">
+              <div class="badge {{ badge }}">{{ prediction }}</div>
+
+              {% if probability is not none %}
+              <div class="prob-mini">
+                <div class="prob-label">Probabilitas Lulus</div>
+                <div class="prob-val">{{ probability }}%</div>
+              </div>
+              {% endif %}
+            </div>
+
+            {% if probability is not none %}
+              <div class="prob">
+                <div class="prob-top">
+                  <span>Skor Probabilitas</span>
+                  <span class="prob-val">{{ probability }}%</span>
+                </div>
+
+                <div class="bar">
+                  <div class="bar-fill" style="width: {{ probability }}%;"></div>
+                </div>
+
+                <div class="axis">
+                  <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+                </div>
+              </div>
+            {% endif %}
+
+            <div class="interpret">
+              <h3>Interpretasi</h3>
+              <ul>
+                <li><b>LULUS</b>: model menilai peluang memenuhi kriteria kelulusan (G3 ≥ 10) lebih tinggi.</li>
+                <li><b>TIDAK LULUS</b>: model menilai peluang memenuhi kriteria kelulusan lebih rendah.</li>
+                <li><b>Ambang keputusan</b>: probabilitas ≥ 50% → LULUS.</li>
+              </ul>
+            </div>
+
+            <!-- TAMPILKAN GAMBAR GRAFIK DARI app.py (img_url) -->
+            {% if img_url %}
+              <div class="imgbox">
+                <div class="imgtitle">Grafik Probabilitas</div>
+                <img src="{{ img_url }}" alt="Grafik Probabilitas Kelulusan">
+                <div class="imgcap">Grafik dibuat otomatis dari hasil prediksi terbaru.</div>
+              </div>
+            {% endif %}
+
+          </div>
+        {% else %}
+          <div class="empty">
+            <div class="empty-icon">🎓</div>
+            <p>Masukkan data mahasiswa untuk menampilkan hasil prediksi dan grafik.</p>
+          </div>
+        {% endif %}
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      <p>TA-11 — Perancangan Arsitektur ANN untuk Klasifikasi Kelulusan Mahasiswa</p>
+    </footer>
+  </div>
+</body>
+</html>
